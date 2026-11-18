@@ -37,3 +37,4 @@ export const FIREBASE_AUTH = new InjectionToken<Auth>('Firebase Auth Instance', 
   providedIn: 'root',
   factory: () => authInstance
 });
+

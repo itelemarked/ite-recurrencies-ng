@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { AuthStore } from '@core/store/store';
+import { Component, computed, effect, inject, signal } from '@angular/core';
+import { AuthService } from '@core/database/auth.service';
 import { IonicModule } from '@ionic/angular';
 
 @Component({
@@ -31,7 +31,7 @@ import { IonicModule } from '@ionic/angular';
     </div>
 
     <div class="ion-margin-top" style="font-size: 0.8em;">
-      <div>isLoading: {{ authStore.isLoading() }}</div>
+      <div>isLoading: {{ auth.isLoading() }}</div>
       <div>user: {{ userDisplay() }}</div>
       <div class="ion-text-wrap">error: {{ errorDisplay() }}</div>
     </div>
@@ -46,38 +46,42 @@ import { IonicModule } from '@ionic/angular';
   `,
 })
 export class AuthenticateFormComponent {
-  protected readonly authStore = inject(AuthStore);
+  protected readonly auth = inject(AuthService);
 
   protected readonly email = signal('');
   protected readonly password = signal('');
 
   protected readonly userDisplay = computed(() => {
-    const currentUser = this.authStore.user();
+    const currentUser = this.auth.user();
     if (currentUser === undefined) return 'undefined (initializing...)';
     if (currentUser === null) return 'null';
     return currentUser.email ?? '(no email)';
   });
 
   protected readonly errorDisplay = computed(() => {
-    const err = this.authStore.error();
-    return err ? `${err.code} - ${err.details}` : 'null';
+    const err = this.auth.error();
+    return err ? `${err.code} - ${err.message}` : 'null';
   });
 
   protected onLogin(user?: 'aaa'|'bbb'): void {
     if(user === undefined) {
-      this.authStore.login(this.email(), this.password());
+      this.auth.login(this.email(), this.password());
     } else if(user === 'aaa') {
-      this.authStore.login('aaa@aaa.com', '111111')
+      this.auth.login('aaa@aaa.com', '111111')
     } else {
-      this.authStore.login('bbb@bbb.com', '222222')
+      this.auth.login('bbb@bbb.com', '222222')
     }
   }
 
   protected onSignup(): void {
-    this.authStore.signup(this.email(), this.password());
+    this.auth.signup(this.email(), this.password());
   }
 
   protected onLogout(): void {
-    this.authStore.logout();
+    this.auth.logout();
+  }
+
+  constructor() {
+    effect(() => console.log('loading', this.auth.isLoading(), 'user', this.auth.user(), 'error', this.auth.error()));
   }
 }
