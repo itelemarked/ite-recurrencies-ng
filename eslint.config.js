@@ -1,3 +1,8 @@
+/** 
+ * For the tseslint.config (recommended, stylistic,...), visit: https://typescript-eslint.io/rules/ 
+ * The rules may be overriden in "rules", e.g "@typescript-eslint/no-unused-vars": "warn";
+ */
+
 const eslint = require("@eslint/js");
 const { defineConfig } = require("eslint/config");
 const tseslint = require("typescript-eslint");
@@ -25,6 +30,7 @@ module.exports = defineConfig([
     },
     processor: angular.processInlineTemplates,
     rules: {
+      "@typescript-eslint/no-unused-vars": "warn",
       "@angular-eslint/directive-selector": [
         "error",
         {

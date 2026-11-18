@@ -4,5 +4,7 @@
   "problems.decorations.enabled": true,
   "outline.problems.enabled": true,
   "outline.problems.badges": true,
-  "prettier.semi": false
+  "prettier.semi": false,
+  "js/ts.preferences.preferTypeOnlyAutoImports": true,
+  "editor.inlineSuggest.enabled": false
 }
