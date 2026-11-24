@@ -1,38 +1,62 @@
-import { Signal } from "@angular/core";
-import type { AppError } from "@core/app-error.types";
+import type { Signal } from "@angular/core"
+import type { StoreError } from "./store.error"
 
-export type Identifiable<T> = T & { readonly id: string };
+export const STORE_PATH_KEYS = {
+  documents: [
+    'settings',
+    // ...
+  ],
+  collections: [
+    'recurrencies',
+    // ...
+  ],
+} as const satisfies { documents: readonly string[], collections: readonly string[] }
 
-export interface StoreCollectionInterface<T> {
-  items: Signal<T>,
-  error: Signal<StoreError | null>,
-  isLoading: Signal<boolean>
-  addItem: (item: T) => void,
-  setItem: (id: string, item: T) => void
-  updateItem: (id: string, item: Partial<T>) => void
-  deleteItem: (id: string) => void
-}
+export type DocumentPathKey = (typeof STORE_PATH_KEYS)['documents'][number]
+export type CollectionPathKey = (typeof STORE_PATH_KEYS)['collections'][number]
+
+
+export type Identifiable<T> = T & { readonly id: string }
 
 export type DataValidator<T> = (val: unknown) => val is T
 
+export interface StoreCollectionInterface<T extends object & { id?: never }> {
+  /** Each item carries its Firestore doc id. Empty while logged out or while the user changes. */
+  readonly items: Signal<readonly Identifiable<T>[]>,
+  /** True while auth is resolving, the user changes, or the first snapshot has not arrived yet. */
+  readonly isLoading: Signal<boolean>,
+  /** Listener failures and invalid documents. Cleared by the next successful snapshot or a user change. */
+  readonly readError: Signal<StoreError | null>,
+  /** Rejected writes only. Reset at the start of each write call. */
+  readonly writeError: Signal<StoreError | null>,
+  addItem: (item: T) => void,
+  setItem: (id: string, item: T) => void,
+  updateItem: (id: string, changes: Partial<T>) => void,
+  deleteItem: (id: string) => void
+}
 
-/** STORE ERRORS */
+export interface StoreDocumentInterface<T extends object> {
+  /** Null while logged out, while loading, or when the document does not exist. */
+  readonly item: Signal<T | null>,
+  readonly isLoading: Signal<boolean>,
+  readonly readError: Signal<StoreError | null>,
+  readonly writeError: Signal<StoreError | null>,
+  setDoc: (data: T) => void,
+  updateDoc: (changes: Partial<T>) => void,
+  deleteDoc: () => void
+}
 
-export type StoreErrorCode =
-  // (R, C, U, D) Access to the data is denied by the backend rules. (permission-denied, unauthenticated)
-  | 'PERMISSION_DENIED'
-  // (R, C, U, D) Backend unreachable or timed out; one-shot calls may retry. (unavailable, deadline-exceeded)
-  | 'UNAVAILABLE'
-  // (R) Query rejected by the backend, e.g. missing index or bad operator; developer error. (invalid-argument, failed-precondition)
-  | 'INVALID_QUERY'
-  // (R, U, D) The requested entity does not exist, e.g. updating or deleting a removed item. (not-found)
-  | 'NOT_FOUND'
-  // (R, C, U) Data fails validation or conversion in your own validator or converter; no backend error. (none)
-  | 'INVALID_DATA'
-  // (R, C, U, D) Recognized backend error without a mapping yet; check the logger. (already-exists, aborted, resource-exhausted, cancelled, unknown, internal, data-loss, unimplemented, out-of-range)
-  | 'UNMAPPED_STORE_ERROR'
-  // (R, C, U, D) Not a backend error at all, e.g. a thrown string or a bug. (none)
-  | 'UNKNOWN_STORE_ERROR';
+export type StoreDocumentFactory = <T extends object>(
+  key: DocumentPathKey,
+  validator?: DataValidator<T>
+) => StoreDocumentInterface<T>
 
+export type StoreCollectionFactory = <T extends object & { id?: never }>(
+  key: CollectionPathKey,
+  validator?: DataValidator<T>
+) => StoreCollectionInterface<T>
 
-export type StoreError = AppError<StoreErrorCode>
+export interface StoreAdapterInterface {
+  collection: StoreCollectionFactory,
+  document: StoreDocumentFactory
+}

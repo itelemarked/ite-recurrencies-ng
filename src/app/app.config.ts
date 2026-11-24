@@ -1,11 +1,10 @@
-import { ApplicationConfig, provideZonelessChangeDetection } from '@angular/core';
+import { provideZonelessChangeDetection } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { provideSignalFormsConfig } from '@angular/forms/signals';
 import { NG_STATUS_CLASSES } from '@angular/forms/signals/compat';
-
 import { provideIonicAngular } from '@ionic/angular/standalone';
-
 import { routes } from './app.routes';
+import type { ApplicationConfig} from '@angular/core';
 
 
 // import { initializeApp, provideFirebaseApp } from '@angular/fire/app';

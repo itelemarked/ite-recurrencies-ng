@@ -1,6 +1,6 @@
-import { Routes } from '@angular/router';
-
 import { TestingPage } from './features/testing/testing.page';
+import type { Routes } from '@angular/router';
+
 
 const ORIGIN = '/testing'
 

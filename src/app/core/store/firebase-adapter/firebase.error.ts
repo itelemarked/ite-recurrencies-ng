@@ -1,5 +1,5 @@
 import { FirebaseError } from 'firebase/app';
-import { StoreErrorInfo } from '../adapters/adapters.types';
+import type { StoreErrorInfo } from '../adapters/adapters.types';
 
 /** Firestore error codes -> store error codes. */
 export function mapFirestoreError(error: unknown): StoreErrorInfo {

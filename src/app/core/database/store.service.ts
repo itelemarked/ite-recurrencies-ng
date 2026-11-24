@@ -2,6 +2,8 @@ import { Injectable } from "@angular/core";
 
 
 
+
+
 // export function resolveCollectionPath(path: StoreCollectionPath): string | null {
 //   switch(path) {
 //     case 'recurrencies': {
@@ -12,8 +14,8 @@ import { Injectable } from "@angular/core";
 // }
 
 
-@Injectable({providedIn: 'root'})
-export class Store<T> {
+// @Injectable({providedIn: 'root'})
+// export class StoreService<T> {
 
   // collection<T>(path: CollectionStorePath, validator: StoreValidator<T>): CollectionStore {
 
@@ -32,4 +34,4 @@ export class Store<T> {
 
   // document<T>(path: DocumentStorePath, validator: StoreValidator<T>): DocumentStore {}
 
-}
+// }

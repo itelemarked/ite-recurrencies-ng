@@ -1,6 +1,6 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
-import { AuthService } from '@core/database/auth.service';
 import { IonicModule } from '@ionic/angular';
+import { AuthService } from '@core/database/auth.service';
 
 @Component({
   selector: 'app-authenticate-form',

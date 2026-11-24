@@ -6,9 +6,9 @@ import {
   signInWithEmailAndPassword,
   signOut,
 } from 'firebase/auth';
-import { AuthDriver } from '../adapters/adapters.types';
-import { AuthErrorInfo } from '../store-auth.types';
 import { FIREBASE_AUTH } from './firebase.config';
+import type { AuthDriver } from '../adapters/adapters.types';
+import type { AuthErrorInfo } from '../store-auth.types';
 
 /** Firebase Auth error codes -> auth error codes. */
 function mapAuthError(error: unknown): AuthErrorInfo {

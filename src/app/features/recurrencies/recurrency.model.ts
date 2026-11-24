@@ -1,13 +1,14 @@
 import {
+  PERIOD_UNITS
+} from './recurrency.types';
+import type {
   NewRecurrency,
   NewRecurrencyData,
-  PERIOD_UNITS,
   PeriodUnit,
   Recurrency,
   RecurrencyChanges,
   RecurrencyData,
-  RecurrencyDataChanges,
-} from './recurrency.types';
+  RecurrencyDataChanges} from './recurrency.types';
 
 export function isValidPeriodUnit(value: unknown): value is PeriodUnit {
   return typeof value === 'string' && PERIOD_UNITS.includes(value as PeriodUnit);

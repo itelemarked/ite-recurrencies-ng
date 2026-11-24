@@ -1,0 +1,179 @@
+<directory_structure>
+src/
+  app/
+    core/
+      database/
+        firebase-adapter/
+          firebase-auth.adapter.ts
+        auth.error.ts
+        auth.service.ts
+        auth.types.ts
+      app-error.types.ts
+</directory_structure>
+
+<files>
+This section contains the contents of the repository's files.
+
+<file path="src/app/core/database/firebase-adapter/firebase-auth.adapter.ts">
+import { inject, Injectable, signal } from "@angular/core";
+import { toSignal } from "@angular/core/rxjs-interop";
+import { FirebaseError } from "firebase/app";
+import { createUserWithEmailAndPassword, onAuthStateChanged, signInWithEmailAndPassword, signOut, type Auth } from "firebase/auth";
+import { Observable } from "rxjs";
+
+import { FIREBASE_AUTH } from "./firebase-config";
+import { type AuthAdapterInterface, type AuthUser } from "../auth.types";
+import { toAuthError, type AuthError, type AuthErrorCode } from "../auth.error";
+
+
+export function fromAuthStateChange(auth: Auth): Observable<AuthUser | null> {
+  return new Observable<AuthUser | null>((subscriber) =>
+    // according docs, error and complete are never triggered
+    onAuthStateChanged(auth, (user) => {
+      if (user === null || user.email === null) {
+        // email/password is the only sign-in method, so a missing email is not expected
+        subscriber.next(null);
+      } else {
+        subscriber.next({ uid: user.uid, email: user.email });
+      }
+    }),
+  );
+}
+
+const FIREBASE_AUTH_CODE_MAP: Record<string, AuthErrorCode> = {
+  'auth/invalid-email': 'INVALID_EMAIL',
+  'auth/missing-email': 'INVALID_EMAIL',
+  'auth/invalid-credential': 'INVALID_CREDENTIALS',
+  'auth/wrong-password': 'INVALID_CREDENTIALS',
+  'auth/user-not-found': 'INVALID_CREDENTIALS',
+  'auth/email-already-in-use': 'EMAIL_ALREADY_IN_USE',
+  'auth/weak-password': 'WEAK_PASSWORD',
+  'auth/too-many-requests': 'TOO_MANY_REQUESTS',
+  'auth/network-request-failed': 'NETWORK_ERROR',
+  'auth/operation-not-allowed': 'OPERATION_NOT_ALLOWED',
+};
+
+function toAuthErrorCode(error: unknown): AuthErrorCode {
+  if (!(error instanceof FirebaseError)) {
+    return 'UNKNOWN_AUTH_ERROR';
+  }
+  return FIREBASE_AUTH_CODE_MAP[error.code] ?? 'UNMAPPED_AUTH_ERROR';
+}
+
+
+
+@Injectable({ providedIn: 'root' })
+export class FirebaseAuthAdapter implements AuthAdapterInterface {
+  auth = inject(FIREBASE_AUTH);
+
+  private readonly _isLoading = signal(true);
+  private readonly _error = signal<AuthError | null>(null);
+
+  readonly isLoading = this._isLoading.asReadonly();
+  readonly error = this._error.asReadonly();
+  readonly user = toSignal(fromAuthStateChange(this.auth), { initialValue: null });
+
+  constructor() {
+    this.auth.authStateReady().finally(() => this._isLoading.set(false));
+  }
+
+  /**
+   * Removes the three duplicated catch blocks and guarantees the loading logic is identical everywhere.
+   * OnAuthStateChanged only fires when the user changes. Two cases succeed without any emission, so isLoading would stay true forever:
+   * - logout while already signed out.
+   * - login as the user who is already signed in.
+   * The error is set before loading goes false, so the UI never shows “not loading, no error, no user” for a moment after a failure
+   * Finally block covers success and error, including the no-emission cases.
+   */
+  private readonly run = (operation: () => Promise<unknown>): void => {
+    this._error.set(null);
+    this._isLoading.set(true);
+    operation()
+      .catch((err) => this._error.set(toAuthError(toAuthErrorCode(err), err)))
+      .finally(() => this._isLoading.set(false));
+  };
+
+  login = (email: string, password: string): void =>
+    this.run(() => signInWithEmailAndPassword(this.auth, email, password));
+
+  signup = (email: string, password: string): void =>
+    this.run(() => createUserWithEmailAndPassword(this.auth, email, password));
+
+  logout = (): void =>
+    this.run(() => signOut(this.auth));
+}
+</file>
+
+<file path="src/app/core/database/auth.error.ts">
+import type { AppError } from "@core/app-error.types";
+
+export const AUTH_ERROR_MAP = {
+  INVALID_EMAIL: 'Enter a valid email address.', // (Sign-in, Sign-up)
+  INVALID_CREDENTIALS: 'Email or password is incorrect. Check them and try again.', // (Sign-in)
+  EMAIL_ALREADY_IN_USE: 'An account with this email address already exists. Try signing in instead.', // (Sign-up)
+  WEAK_PASSWORD: 'The password must be at least 6 characters long.', // (Sign-up)
+  TOO_MANY_REQUESTS: 'Too many attempts. Wait a few minutes and try again.', // (Sign-in, Sign-up)
+  NETWORK_ERROR: "Can't reach the server. Check your connection and try again.", // (Sign-in, Sign-up, Sign-out)
+  OPERATION_NOT_ALLOWED: 'Signing in with email and password is currently unavailable.', // (Sign-in, Sign-up) Developer error: the sign-in method is disabled in the backend configuration.
+  UNMAPPED_AUTH_ERROR: 'Something went wrong. Please try again later.', // (Sign-in, Sign-up, Sign-out) Backend error without a mapping yet: check the logger and promote the code if it recurs.
+  UNKNOWN_AUTH_ERROR: 'Something went wrong. Please try again later.', // (Sign-in, Sign-up, Sign-out) Not a backend error at all, e.g. a thrown string or a bug: check the logger.
+} as const satisfies Record<string, string>;
+
+export type AuthErrorCode = keyof typeof AUTH_ERROR_MAP;
+
+export type AuthError = AppError<AuthErrorCode>
+
+export function toAuthError(code: AuthErrorCode, cause?: unknown): AuthError {
+  return {code, message: AUTH_ERROR_MAP[code], cause}
+}
+</file>
+
+<file path="src/app/core/database/auth.service.ts">
+import { inject, Injectable } from "@angular/core"
+
+
+import { FirebaseAuthAdapter } from "./firebase-adapter/firebase-auth.adapter";
+import { type AuthAdapterInterface } from "./auth.types";
+
+
+@Injectable({providedIn: 'root'})
+export class AuthService implements AuthAdapterInterface {
+  private adapter: AuthAdapterInterface = inject(FirebaseAuthAdapter)
+
+  readonly user = this.adapter.user
+  readonly isLoading = this.adapter.isLoading
+  readonly error = this.adapter.error
+  login = this.adapter.login
+  signup = this.adapter.signup
+  logout = this.adapter.logout
+}
+</file>
+
+<file path="src/app/core/database/auth.types.ts">
+import type { Signal } from "@angular/core"
+import type { AuthError } from "./auth.error"
+
+export interface AuthUser {
+  uid: string,
+  email: string
+}
+
+export interface AuthAdapterInterface {
+  readonly user: Signal<AuthUser | null>,
+  readonly isLoading: Signal<boolean>,
+  readonly error: Signal<AuthError | null>,
+  login: (email: string, password: string) => void,
+  signup: (email: string, password: string) => void,
+  logout: () => void
+}
+</file>
+
+<file path="src/app/core/app-error.types.ts">
+export interface AppError<TErrorCode> {
+  readonly code: TErrorCode,
+  readonly message: string, // and not typed AuthErrorMessage iot keep flexibility for custom messages. If you want default ones, use AUTH_ERROR_MAP[code]
+  readonly cause?: unknown
+}
+</file>
+
+</files>

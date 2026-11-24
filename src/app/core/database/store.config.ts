@@ -1,15 +1,8 @@
-
-export const STORE_PATH_NAMES = {
-  documents: [
-    'settings'
-  ],
-  collections: [
-    'recurrencies',
-    'brbs'
-  ],
-} as const satisfies {documents: string[], collections: string[]}
+// import type { AuthInterface } from "@core/store/store-auth.types";
+// import type { AuthUser } from "./auth.types";
+// import { FirebaseStoreAdapter } from "./firebase-adapter/firebase-store.adapter";
 
 
-export type DocumentPathName = (typeof STORE_PATH_NAMES)['documents'][number];
-export type CollectionPathName = (typeof STORE_PATH_NAMES)['collections'][number];
-
+// export const STORE_CONFIG = {
+//   'recurrencies': collectionStore(firebaseStoreAdapter, )
+// }

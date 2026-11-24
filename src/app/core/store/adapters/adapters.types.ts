@@ -1,6 +1,6 @@
-import { Observable } from 'rxjs';
-import { AuthErrorInfo, AuthUser } from '../store-auth.types';
-import { CollectionKey, DocumentKey, StoreErrorCode } from '../store.types';
+import type { Observable } from 'rxjs';
+import type { AuthErrorInfo, AuthUser } from '../store-auth.types';
+import type { CollectionKey, DocumentKey, StoreErrorCode } from '../store.types';
 
 /**
  * CONTRACT every backend implements (firebase-adapter/, mock-adapter/).

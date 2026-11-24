@@ -3,7 +3,7 @@ import {
   createFirestoreCollectionDriver,
   createFirestoreDocumentDriver,
 } from '../firebase-adapter/firebase-data';
-import { Adapters } from './adapters.types';
+import type { Adapters } from './adapters.types';
 
 /**
  * PRODUCTION registry: Firebase only, ignores BACKEND.

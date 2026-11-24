@@ -1,4 +1,5 @@
-import type { AppError } from "@core/app-error.types";
+import { appErrorFactory } from "@core/app-error.utils";
+import type { AppError, ErrorMap } from "@core/app-error.types";
 
 export const AUTH_ERROR_MAP = {
   INVALID_EMAIL: 'Enter a valid email address.', // (Sign-in, Sign-up)
@@ -10,12 +11,10 @@ export const AUTH_ERROR_MAP = {
   OPERATION_NOT_ALLOWED: 'Signing in with email and password is currently unavailable.', // (Sign-in, Sign-up) Developer error: the sign-in method is disabled in the backend configuration.
   UNMAPPED_AUTH_ERROR: 'Something went wrong. Please try again later.', // (Sign-in, Sign-up, Sign-out) Backend error without a mapping yet: check the logger and promote the code if it recurs.
   UNKNOWN_AUTH_ERROR: 'Something went wrong. Please try again later.', // (Sign-in, Sign-up, Sign-out) Not a backend error at all, e.g. a thrown string or a bug: check the logger.
-} as const satisfies Record<string, string>;
+} as const satisfies ErrorMap<string>;
 
 export type AuthErrorCode = keyof typeof AUTH_ERROR_MAP;
 
 export type AuthError = AppError<AuthErrorCode>
 
-export function toAuthError(code: AuthErrorCode, cause?: unknown): AuthError {
-  return {code, message: AUTH_ERROR_MAP[code], cause}
-}
+export const toAuthError = appErrorFactory(AUTH_ERROR_MAP)

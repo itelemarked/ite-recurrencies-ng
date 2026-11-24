@@ -1,12 +1,13 @@
 import { inject, Injectable, signal } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
-import { FirebaseError } from "firebase/app";
-import { createUserWithEmailAndPassword, onAuthStateChanged, signInWithEmailAndPassword, signOut, type Auth } from "firebase/auth";
 import { Observable } from "rxjs";
-
+import { FirebaseError } from "firebase/app";
+import { createUserWithEmailAndPassword, onAuthStateChanged, signInWithEmailAndPassword, signOut  } from "firebase/auth";
+import { toAuthError   } from "../auth.error";
 import { FIREBASE_AUTH } from "./firebase-config";
-import { type AuthAdapterInterface, type AuthUser } from "../auth.types";
-import { toAuthError, type AuthError, type AuthErrorCode } from "../auth.error";
+import type {Auth} from "firebase/auth";
+import type {AuthError, AuthErrorCode} from "../auth.error";
+import type { AuthAdapterInterface, AuthUser } from "../auth.types";
 
 
 export function fromAuthStateChange(auth: Auth): Observable<AuthUser | null> {

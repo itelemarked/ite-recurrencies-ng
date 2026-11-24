@@ -1,7 +1,7 @@
 import { inject } from '@angular/core';
-import { AuthDriver } from '../adapters/adapters.types';
-import { AuthErrorCode, AuthErrorInfo, AuthUser } from '../store-auth.types';
 import { MockDatabase } from './mock.utils';
+import type { AuthDriver } from '../adapters/adapters.types';
+import type { AuthErrorCode, AuthErrorInfo, AuthUser } from '../store-auth.types';
 
 // Simulated network delays, in milliseconds.
 const READ_DELAY_MS = 200; // startup check: restoring the saved user

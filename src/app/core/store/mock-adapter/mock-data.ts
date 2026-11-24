@@ -1,14 +1,14 @@
 import { inject } from '@angular/core';
 import { concat, map, timer } from 'rxjs';
-import {
+import { mapMockError, MockStoreException } from './mock.error';
+import { MockDatabase, stripUndefined } from './mock.utils';
+import type {
   CollectionDriver,
   CollectionPaths,
   DocumentDriver,
   DocumentPaths,
   RawItem,
 } from '../adapters/adapters.types';
-import { mapMockError, MockStoreException } from './mock.error';
-import { MockDatabase, stripUndefined } from './mock.utils';
 
 // Simulated network delays, in milliseconds.
 const READ_DELAY_MS = 400; // first emission of every listener (later changes arrive at once)
@@ -25,7 +25,7 @@ const DOCUMENT_PATHS: DocumentPaths = {
 };
 
 type MockRecord = Record<string, unknown>;
-type Slot = { parent: MockRecord; key: string };
+interface Slot { parent: MockRecord; key: string }
 
 function isRecord(value: unknown): value is MockRecord {
   return typeof value === 'object' && value !== null;

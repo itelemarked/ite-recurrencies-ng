@@ -1,12 +1,14 @@
 import { InjectionToken } from '@angular/core';
 import { initializeApp } from 'firebase/app';
-import { getAuth, Auth } from 'firebase/auth';
+import { getAuth } from 'firebase/auth';
 import {
-  Firestore,
   initializeFirestore,
   persistentLocalCache,
   persistentMultipleTabManager,
 } from 'firebase/firestore';
+import type { Auth } from 'firebase/auth';
+import type {
+  Firestore} from 'firebase/firestore';
 
 const firebaseConfig = {
   apiKey: "AIzaSyCH5hQQ-umEKcyfISQJ-JaM8Bi22Q3VYlk",

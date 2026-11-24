@@ -1,13 +1,13 @@
 import { Injectable, inject, computed } from '@angular/core';
-import { Recurrency } from './recurrency.types';
+import { DataStore } from '@core/store/store';
 import {
   isValidRecurrencyData,
   toPartialRecurrencyData,
   toRecurrency,
   toRecurrencyData,
 } from './recurrency.model';
-import { StoreCollection } from '@core/store/store-data.types';
-import { DataStore } from '@core/store/store';
+import type { Recurrency } from './recurrency.types';
+import type { StoreCollection } from '@core/store/store-data.types';
 
 @Injectable({ providedIn: 'root' })
 export class RecurrencyService implements StoreCollection<Recurrency> {

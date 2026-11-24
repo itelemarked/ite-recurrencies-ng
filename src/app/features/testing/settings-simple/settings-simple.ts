@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { IonicModule } from '@ionic/angular';
-import { DATE_FORMAT, DateFormat, Settings, Timezone } from '../../settings/settings.model';
+import { DATE_FORMAT } from '../../settings/settings.model';
 import { SettingsService } from '../../settings/settings';
+import type { DateFormat, Settings, Timezone } from '../../settings/settings.model';
 
 const DEFAULT_SETTINGS: Settings = {
   timezone: 'Europe/Zurich',

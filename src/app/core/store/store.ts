@@ -1,9 +1,9 @@
 import { computed, inject, Injectable } from '@angular/core';
 import { createStoreAuth } from './store-auth';
-import { AuthInterface } from './store-auth.types';
 import { createStoreCollection, createStoreDocument } from './store-data';
-import { StoreCollection, StoreDocument, Validator } from './store-data.types';
-import { CollectionKey, DocumentKey } from './store.types';
+import type { AuthInterface } from './store-auth.types';
+import type { StoreCollection, StoreDocument, Validator } from './store-data.types';
+import type { CollectionKey, DocumentKey } from './store.types';
 
 /**
  * ENTRY POINT of the store: the only file features import (plus the types and keys they need).

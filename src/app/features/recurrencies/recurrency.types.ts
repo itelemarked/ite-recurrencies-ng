@@ -2,7 +2,6 @@ export const PERIOD_UNITS = ['day', 'week', 'month', 'year'] as const;
 export type PeriodUnit = (typeof PERIOD_UNITS)[number];
 
 export interface RecurrencyData {
-  id: string;
   title: string;
   lastEvent: string;
   periodNb: number;

@@ -1,5 +1,5 @@
-import { StoreErrorInfo } from '../adapters/adapters.types';
-import { StoreErrorCode } from '../store.types';
+import type { StoreErrorInfo } from '../adapters/adapters.types';
+import type { StoreErrorCode } from '../store.types';
 
 export class MockStoreException extends Error {
   constructor(

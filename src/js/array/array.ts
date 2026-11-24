@@ -1,7 +1,7 @@
 
 
 export function groupBy<T extends object>(items: T[], fn: (item: T) => string): Record<string, T[]> {
-    let result: any = {};
+    const result: any = {};
     items.forEach((item) => {
       if (result[fn(item)] === undefined) {
         result[fn(item)] = [];

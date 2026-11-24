@@ -1,24 +1,25 @@
 import { inject } from '@angular/core';
+import { Observable } from 'rxjs';
 import {
   addDoc,
   collection,
   deleteDoc,
   doc,
-  DocumentData,
   onSnapshot,
   setDoc,
   updateDoc,
 } from 'firebase/firestore';
-import { Observable } from 'rxjs';
-import {
+import { FIRESTORE } from './firebase.config';
+import { mapFirestoreError } from './firebase.error';
+import type {
   CollectionDriver,
   CollectionPaths,
   DocumentDriver,
   DocumentPaths,
   RawItem,
 } from '../adapters/adapters.types';
-import { FIRESTORE } from './firebase.config';
-import { mapFirestoreError } from './firebase.error';
+import type {
+  DocumentData} from 'firebase/firestore';
 
 // Firestore paths. One entry per key: a missing key is a compile error.
 // A path outside users/{uid}/ also needs its own Security Rule (Firebase console).

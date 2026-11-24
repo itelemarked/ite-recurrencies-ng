@@ -1,5 +1,5 @@
-import { Signal } from '@angular/core';
-import { Identifiable, StoreError } from './store.types';
+import type { Signal } from '@angular/core';
+import type { Identifiable, StoreError } from './store.types';
 
 /** Runtime check of a document. Passing one lets TypeScript infer the entity type T. */
 export type Validator<T> = (data: unknown) => data is T;

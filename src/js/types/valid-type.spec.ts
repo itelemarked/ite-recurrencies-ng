@@ -117,7 +117,7 @@ describe('isFunction', () => {
 })
 
 describe('isInterface()', () => {
-  type Graph = {
+  interface Graph {
     xLabel: string, 
     yLabel: string, 
     origin: {

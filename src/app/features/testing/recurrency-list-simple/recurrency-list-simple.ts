@@ -2,7 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { IonicModule } from '@ionic/angular';
 import { toNewRecurrency, toRecurrency } from '../../../features/recurrencies/recurrency.model';
 import { RecurrencyService } from '../../recurrencies/recurrency.service';
-import { PERIOD_UNITS, PeriodUnit, Recurrency } from '../../recurrencies/recurrency.types';
+import { PERIOD_UNITS } from '../../recurrencies/recurrency.types';
+import type { PeriodUnit, Recurrency } from '../../recurrencies/recurrency.types';
 
 @Component({
   selector: 'app-recurrency-list',

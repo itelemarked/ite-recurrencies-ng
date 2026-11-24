@@ -1,8 +1,6 @@
 import { inject, Injectable } from "@angular/core"
-
-
 import { FirebaseAuthAdapter } from "./firebase-adapter/firebase-auth.adapter";
-import { type AuthAdapterInterface } from "./auth.types";
+import type { AuthAdapterInterface } from "./auth.types";
 
 
 @Injectable({providedIn: 'root'})

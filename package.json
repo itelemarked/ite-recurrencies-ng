@@ -8,7 +8,8 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test --include='**/valid-type.spec.ts'",
-    "lint": "ng lint"
+    "lint": "ng lint",
+    "eslint": "eslint --fix"
   },
   "prettier": {
     "printWidth": 100,

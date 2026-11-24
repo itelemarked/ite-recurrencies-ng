@@ -1,8 +1,8 @@
 import { inject, Injectable } from '@angular/core';
-
-import { isValidSettings, Settings } from './settings.model';
-import { StoreDocument } from '@core/store/store-data.types';
 import { DataStore } from '@core/store/store';
+import { isValidSettings } from './settings.model';
+import type { Settings } from './settings.model';
+import type { StoreDocument } from '@core/store/store-data.types';
 
 @Injectable({
   providedIn: 'root',

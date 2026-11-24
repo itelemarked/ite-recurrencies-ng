@@ -1,10 +1,11 @@
 import {TimezoneDate} from './TimezoneDate'
-import { DATE_FORMAT, DateFormat } from './types/DateFormat'
-import { DateString } from './types/DateString'
-import { PositiveInteger } from './types/PositiveInteger'
-import { TimeString } from './types/TimeString'
-import { Timezone } from './types/Timezone'
-import { TimezoneDateInterface } from './types/TimezoneDateInterface'
+import { DATE_FORMAT } from './types/DateFormat'
+import type { DateFormat } from './types/DateFormat';
+import type { DateString } from './types/DateString'
+import type { PositiveInteger } from './types/PositiveInteger'
+import type { TimeString } from './types/TimeString'
+import type { Timezone } from './types/Timezone'
+import type { TimezoneDateInterface } from './types/TimezoneDateInterface'
 
 describe('TimezoneDate()', () => {
   let date: Date
@@ -76,7 +77,7 @@ describe('TimezoneDate()', () => {
     const dateNow = new Date()
 
     // set date1 2.5 days after now
-    let date1 = new Date(dateNow.valueOf())
+    const date1 = new Date(dateNow.valueOf())
     date1.setDate(date1.getDate() + 2)
     date1.setHours(date1.getHours() + 12)
 

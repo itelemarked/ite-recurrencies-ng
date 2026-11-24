@@ -1,4 +1,4 @@
-import { RecurrencyDateUtils } from './recurrency.types';
+import type { RecurrencyDateUtils } from './recurrency.types';
 
 export const getNextDueDate: RecurrencyDateUtils['getNextDueDate'] = ({
   lastEvent,

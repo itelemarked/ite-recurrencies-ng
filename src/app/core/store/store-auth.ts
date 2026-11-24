@@ -1,6 +1,6 @@
 import { DestroyRef, inject, signal } from '@angular/core';
 import { ADAPTERS } from './adapters/adapters';
-import { AuthError, AuthInterface, AuthOperation, AuthUser } from './store-auth.types';
+import type { AuthError, AuthInterface, AuthOperation, AuthUser } from './store-auth.types';
 
 /**
  * Auth state and operations on top of the active backend (see adapters/).

@@ -1,13 +1,11 @@
 import { Component } from '@angular/core';
 import { IonApp, IonRouterOutlet } from '@ionic/angular/standalone';
-
 import {
   IonIcon,
   IonTabBar,
   IonTabButton,
   IonTabs,
 } from '@ionic/angular/standalone';
-
 import { addIcons } from 'ionicons';
 import { alarmOutline, listOutline, cogOutline } from 'ionicons/icons';
 

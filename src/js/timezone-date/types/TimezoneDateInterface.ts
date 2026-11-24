@@ -1,9 +1,10 @@
-import { DATE_FORMAT, DateFormat } from "./DateFormat";
-import { DateString } from "./DateString";
-import { PeriodUnit } from "./PeriodUnit";
-import { PositiveInteger } from "./PositiveInteger";
-import { TimeString } from "./TimeString";
-import { Timezone } from "./Timezone";
+import { DATE_FORMAT } from "./DateFormat";
+import type { DateFormat } from "./DateFormat";
+import type { DateString } from "./DateString";
+import type { PeriodUnit } from "./PeriodUnit";
+import type { PositiveInteger } from "./PositiveInteger";
+import type { TimeString } from "./TimeString";
+import type { Timezone } from "./Timezone";
 
 export interface TimezoneDateInterface {
   dateString: (opts?: {timezone: Timezone}) => DateString,

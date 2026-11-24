@@ -1,11 +1,12 @@
-import { computed, Signal, signal, WritableSignal } from '@angular/core';
+import { computed, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, EMPTY, map, of, switchMap, tap } from 'rxjs';
 import { ADAPTERS } from './adapters/adapters';
-import { RawItem, StoreErrorInfo } from './adapters/adapters.types';
-import { AuthUser } from './store-auth.types';
-import { StoreCollection, StoreDocument, Validator } from './store-data.types';
-import {
+import type { Signal, WritableSignal } from '@angular/core';
+import type { RawItem, StoreErrorInfo } from './adapters/adapters.types';
+import type { AuthUser } from './store-auth.types';
+import type { StoreCollection, StoreDocument, Validator } from './store-data.types';
+import type {
   CollectionKey,
   DocumentKey,
   Identifiable,
