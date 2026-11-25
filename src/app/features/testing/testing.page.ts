@@ -1,13 +1,14 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { IonicModule } from '@ionic/angular';
-import { AuthenticateFormComponent } from './authenticate-form/authenticate-form';
+import { TodoListComponent } from './testing-todos/todo-list';
+import { HelloComponent } from './testing-todos/hello-world';
 
 
-
+type View = 'todos' | 'hello';
 
 @Component({
   selector: 'app-testing-page',
-  imports: [IonicModule, AuthenticateFormComponent],
+  imports: [IonicModule, TodoListComponent, HelloComponent],
   template: `
     <ion-header collapse="fade" [translucent]="true">
       <ion-toolbar>
@@ -17,22 +18,26 @@ import { AuthenticateFormComponent } from './authenticate-form/authenticate-form
 
     <ion-content [forceOverscroll]="false">
 
-      <div class="ion-padding" style="border: 1px solid grey;">
-        <app-authenticate-form/>
-      </div>
-      <!-- <div class="ion-padding" style="border: 1px solid grey; margin-top: 15px;">
-        <app-recurrency-list/>
-      </div>
-      <div class="ion-padding" style="border: 1px solid grey; margin-top: 15px;">
-        <app-settings-simple/>
-      </div> -->
+      <button type="button" (click)="toggle()">
+      Switch to {{ view() === 'todos' ? 'hello' : 'todos' }}
+    </button>
+
+    @if (view() === 'todos') {
+      <app-todo-list />
+    } @else {
+      <app-hello />
+    }
 
     </ion-content>
   `,
   styles: [``],
 })
 export class TestingPage { 
-  
+  protected readonly view = signal<View>('todos');
+
+  protected toggle(): void {
+    this.view.update((v) => (v === 'todos' ? 'hello' : 'todos'));
+  }
 }
 
 
