@@ -1,7 +1,7 @@
 // todo-list.component.ts
 import { JsonPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { TodoService } from '@core/database2/todo.service';
+import { TodoService } from '../../todos/todo.service';
 
 
 @Component({
@@ -11,7 +11,7 @@ import { TodoService } from '@core/database2/todo.service';
   template: `
     <p>loading: {{ isLoading() }} | errors: {{ errors() | json }}</p>
     <ul>
-      @for (todo of todos(); track todo.id) {
+      @for (todo of todos(); track todo._uid) {
         <li>[{{ todo.completed ? 'x' : ' ' }}] {{ todo.title }}</li>
       } @empty {
         <li>No todos</li>
@@ -20,8 +20,9 @@ import { TodoService } from '@core/database2/todo.service';
   `,
 })
 export class TodoListComponent {
-  private readonly service = inject(TodoService);
-  protected readonly todos = this.service.getItems();
-  protected readonly isLoading = this.service.isLoading;
-  protected readonly errors = this.service.errors;
+  private readonly todoService = inject(TodoService);
+  // eslint-disable-next-line
+  protected readonly todos = this.todoService.getTodos();
+  protected readonly isLoading = this.todoService.isLoading;
+  protected readonly errors = this.todoService.errors;
 }

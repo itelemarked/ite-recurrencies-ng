@@ -3,115 +3,147 @@ import { inject, Injectable, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { EMPTY, ReplaySubject } from 'rxjs';
 import { catchError, share, tap } from 'rxjs/operators';
-import {
-  addDoc,
-  collection as fsCollection,
-  deleteDoc,
-  doc as fsDoc,
-  setDoc,
-  updateDoc,
-} from 'firebase/firestore';
+import { Observable } from 'rxjs';
+import {addDoc, collection, deleteDoc, doc, setDoc, updateDoc, onSnapshot, FirestoreError} from 'firebase/firestore';
+import { omitProperty } from '@shared/utils/objects';
+import { STORE_ID_FIELD         } from '../store.types';
 import { FIREBASE_CONFIG  } from './firebase.config';
-import { fromDocumentSnapshot, fromCollectionSnapshot } from './firebase.utils';
 import { FIRESTORE } from './firebase.init';
+import type {CollectionStore, CollectionStoreData, DocumentStore, DocumentStoreData, Identifiable, StoreAdapter, StoreCollectionKey, StoreDocumentKey} from '../store.types';
 import type {FirebaseStoreConfig} from './firebase.config';
-import type { Observable } from 'rxjs';
-import type { DocumentData, FirestoreError } from 'firebase/firestore';
-import type { StoreCollectionKey, StoreDocumentKey } from '../store.config';
-import type { CollectionStore, DocumentStore, StoreData } from '../store.types';
-import type { StoreAdapter } from '../store.adapter';
+import type { DocumentReference, Firestore, Query } from 'firebase/firestore';
 
-/** Per-store state, shared by every consumer of the same listener. */
-function createState() {
-  const isLoading = signal(true);
-  const errors = signal<string[] | null>(null);
-  const pushError = (e: unknown): void => {
-    const code = (e as FirestoreError)?.code ?? 'unknown';
-    errors.update((current) => [...(current ?? []), code]);
-  };
-  return { isLoading, errors, pushError };
-}
 
-type State = ReturnType<typeof createState>;
+// TEMPO starts: basic error handling for the moment...
+const addError = (newError: unknown) => (currentErrors: string[] | null): string[] => {
+  const code =
+    newError instanceof FirestoreError ? newError.code :
+    newError instanceof Error ? newError.message : 'unknown-error';
+  return [...(currentErrors ?? []), code];
+};
+// TEMPO ends
 
-/** One shared Firestore listener per store, closed according to the config. */
-function shareListener<T>(source$: Observable<T>, config: FirebaseStoreConfig, state: State): Observable<T> {
+const shareReplayWithDelay = <T>(config: FirebaseStoreConfig) => (source$: Observable<T>): Observable<T> => {
   return source$.pipe(
-    tap({
-      subscribe: () => state.isLoading.set(true),
-      next: () => state.isLoading.set(false),
-    }),
-    catchError((error) => {
-      state.pushError(error);
-      state.isLoading.set(false);
-      return EMPTY;
-    }),
     share({
       connector: () => new ReplaySubject(1),
       resetOnError: true,
       resetOnComplete: true,
       resetOnRefCountZero: config.resetOnRefCountZero,
     }),
+  )
+}
+
+/** Realtime listener on a collection or query. Each item gets the store-owned `_uid`. */
+function fromCollectionSnapshot(query: Query): Observable<Identifiable<CollectionStoreData>[]> {
+  return new Observable<Identifiable<CollectionStoreData>[]>((subscriber) =>
+    onSnapshot(
+      query,
+      (snapshot) =>
+        subscriber.next(snapshot.docs.map((d) => ({ ...d.data(), _uid: d.id }))),
+      (error) => subscriber.error(error),
+    ),
   );
 }
 
-/** Collection writes never store the id field owned by the store. */
-function withoutUid(data: object): DocumentData {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { _uid, ...body } = data as { _uid?: unknown };
-  return body;
+/** Realtime listener on a single document. Emits `null` if it doesn't exist. */
+function fromDocumentSnapshot(ref: DocumentReference): Observable<DocumentStoreData | null> {
+  return new Observable<DocumentStoreData | null>((subscriber) =>
+    onSnapshot(
+      ref,
+      (snapshot) => subscriber.next(snapshot.exists() ? snapshot.data() : null),
+      (error) => subscriber.error(error),
+    ),
+  );
 }
 
-@Injectable()
+const createFirebaseCollection = (firestore: Firestore) => (key: StoreCollectionKey): CollectionStore<CollectionStoreData> => {
+  const config = FIREBASE_CONFIG.collections[key];
+  const ref = collection(firestore, config.path());
+  const isLoading = signal(true);
+  const errors = signal<string[] | null>(null);
+  const items$ = fromCollectionSnapshot(ref).pipe(
+    tap({
+      subscribe: () => isLoading.set(true),
+      next: () => isLoading.set(false),
+    }),
+    // TEMPO starts: delete when testing completed
+    tap({
+      subscribe: () => console.log('[shareListener subscribe]'),
+      unsubscribe: () => console.log('[shareListener unsubscribe]')
+    }),
+    // TEMPO ends
+    catchError((err) => {
+      errors.update(addError(err))
+      isLoading.set(false);
+      return EMPTY;
+    }),
+    shareReplayWithDelay(config)
+  )
+
+  return {
+    isLoading: isLoading.asReadonly(),
+    errors: errors.asReadonly(),
+    getItems: () => toSignal(items$, { initialValue: [] }),
+    addItem: (item) => {
+      addDoc(ref, omitProperty(item, STORE_ID_FIELD)).catch(err => errors.update(addError(err)));
+    },
+    setItem: (id, item) => {
+      setDoc(doc(ref, id), omitProperty(item, STORE_ID_FIELD)).catch(err => errors.update(addError(err)));
+    },
+    updateItem: (id, changes) => {
+      updateDoc(doc(ref, id), omitProperty(changes, STORE_ID_FIELD)).catch(err => errors.update(addError(err)));
+    },
+    deleteItem: (id) => {
+      deleteDoc(doc(ref, id)).catch(err => errors.update(addError(err)));
+    },
+  };
+
+}
+
+const createFirebaseDocument = (firestore: Firestore) => (key: StoreDocumentKey): DocumentStore<DocumentStoreData> => {
+  const config = FIREBASE_CONFIG.documents[key];
+  const ref = doc(firestore, config.path());
+  const isLoading = signal(true);
+  const errors = signal<string[] | null>(null);
+  const item$ = fromDocumentSnapshot(ref).pipe(
+    tap({
+      subscribe: () => isLoading.set(true),
+      next: () => isLoading.set(false),
+    }),
+    // TEMPO starts: delete when testing completed
+    tap({
+      subscribe: () => console.log('[shareListener subscribe]'),
+      unsubscribe: () => console.log('[shareListener unsubscribe]')
+    }),
+    // TEMPO ends
+    catchError((err) => {
+      errors.update(addError(err))
+      isLoading.set(false);
+      return EMPTY;
+    }),
+    shareReplayWithDelay(config)
+  )
+  return {
+    getItem: () => toSignal(item$, { initialValue: null }),
+    isLoading: isLoading.asReadonly(),
+    errors: errors.asReadonly(),
+    setDoc: (data) => {
+      setDoc(ref, data).catch(err => errors.update(addError(err)));
+    },
+    updateDoc: (changes) => {
+      updateDoc(ref, changes).catch(err => errors.update(addError(err)));
+    },
+    deleteDoc: () => {
+      deleteDoc(ref).catch(err => errors.update(addError(err)));
+    },
+  };
+}
+
+@Injectable({providedIn: 'root'})
 export class FirebaseAdapter implements StoreAdapter {
   private readonly firestore = inject(FIRESTORE);
 
-  /** Called in an injection context, once per key (Store caches the result). */
-  collection(key: StoreCollectionKey): CollectionStore<StoreData> {
-    const config = FIREBASE_CONFIG.collections[key];
-    const ref = fsCollection(this.firestore, config.path());
-    const state = createState();
-    const items$ = shareListener(fromCollectionSnapshot(ref), config, state);
-
-    return {
-      getItems: () => toSignal(items$, { initialValue: [] }),
-      isLoading: state.isLoading.asReadonly(),
-      errors: state.errors.asReadonly(),
-      addItem: (item) => {
-        addDoc(ref, withoutUid(item)).catch(state.pushError);
-      },
-      setItem: (id, item) => {
-        setDoc(fsDoc(ref, id), withoutUid(item)).catch(state.pushError);
-      },
-      updateItem: (id, changes) => {
-        updateDoc(fsDoc(ref, id), withoutUid(changes)).catch(state.pushError);
-      },
-      deleteItem: (id) => {
-        deleteDoc(fsDoc(ref, id)).catch(state.pushError);
-      },
-    };
-  }
-
-  /** Called in an injection context, once per key (Store caches the result). */
-  document(key: StoreDocumentKey): DocumentStore<StoreData> {
-    const config = FIREBASE_CONFIG.documents[key];
-    const ref = fsDoc(this.firestore, config.path());
-    const state = createState();
-    const item$ = shareListener(fromDocumentSnapshot(ref), config, state);
-
-    return {
-      getItem: () => toSignal(item$, { initialValue: null }),
-      isLoading: state.isLoading.asReadonly(),
-      errors: state.errors.asReadonly(),
-      setDoc: (data) => {
-        setDoc(ref, data).catch(state.pushError);
-      },
-      updateDoc: (changes) => {
-        updateDoc(ref, changes).catch(state.pushError);
-      },
-      deleteDoc: () => {
-        deleteDoc(ref).catch(state.pushError);
-      },
-    };
-  }
+  collection = createFirebaseCollection(this.firestore)
+  document = createFirebaseDocument(this.firestore)
 }

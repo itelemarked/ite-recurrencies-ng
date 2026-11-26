@@ -1,5 +1,5 @@
 
-export interface Todo {
+export type Todo = {
   title: string;
   completed: boolean;
 }
@@ -12,7 +12,9 @@ export function isTodo(value: unknown): value is Todo {
   const candidate = value as Record<string, unknown>;
 
   return (
+    typeof candidate['_uid'] === 'string' &&
     typeof candidate['title'] === 'string' &&
     typeof candidate['completed'] === 'boolean'
   );
 }
+
