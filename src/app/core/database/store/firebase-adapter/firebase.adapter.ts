@@ -1,15 +1,16 @@
 // core/database/store/firebase-adapter/firebase.adapter.ts
-import { inject, Injectable, signal } from '@angular/core';
+import { inject, Injectable, signal  } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { EMPTY, ReplaySubject } from 'rxjs';
-import { catchError, share, tap } from 'rxjs/operators';
+import { catchError, map, share, tap } from 'rxjs/operators';
 import { Observable } from 'rxjs';
 import {addDoc, collection, deleteDoc, doc, setDoc, updateDoc, onSnapshot, FirestoreError} from 'firebase/firestore';
 import { omitProperty } from '@shared/utils/objects';
 import { STORE_ID_FIELD         } from '../store.types';
 import { FIREBASE_CONFIG  } from './firebase.config';
 import { FIRESTORE } from './firebase.init';
-import type {CollectionStore, CollectionStoreData, DocumentStore, DocumentStoreData, Identifiable, StoreAdapter, StoreCollectionKey, StoreDocumentKey} from '../store.types';
+import type {Signal} from '@angular/core';
+import type {CollectionStore, CollectionStoreData, DocumentStore, DocumentStoreData, Identifiable, StoreAdapter, StoreCollectionKey, StoreDocumentKey, StoreReadValidator} from '../store.types';
 import type {FirebaseStoreConfig} from './firebase.config';
 import type { DocumentReference, Firestore, Query } from 'firebase/firestore';
 
@@ -62,15 +63,15 @@ const createFirebaseCollection = (firestore: Firestore) => (key: StoreCollection
   const ref = collection(firestore, config.path());
   const isLoading = signal(true);
   const errors = signal<string[] | null>(null);
-  const items$ = fromCollectionSnapshot(ref).pipe(
+  const rawData$ = fromCollectionSnapshot(ref).pipe(
     tap({
       subscribe: () => isLoading.set(true),
       next: () => isLoading.set(false),
     }),
     // TEMPO starts: delete when testing completed
     tap({
-      subscribe: () => console.log('[shareListener subscribe]'),
-      unsubscribe: () => console.log('[shareListener unsubscribe]')
+      subscribe: () => console.log(`[shareListener subscribe for ${key}]`),
+      unsubscribe: () => console.log(`[shareListener unsubscribe for ${key}]`)
     }),
     // TEMPO ends
     catchError((err) => {
@@ -81,22 +82,48 @@ const createFirebaseCollection = (firestore: Firestore) => (key: StoreCollection
     shareReplayWithDelay(config)
   )
 
+  function getItems(): Signal<Identifiable<CollectionStoreData>[]>;
+  function getItems<U extends CollectionStoreData>(validator: StoreReadValidator<U>): Signal<Identifiable<U>[]>;
+  function getItems(validator?: StoreReadValidator<CollectionStoreData>) {
+    const items$ = validator ? 
+      rawData$.pipe(
+        map((items) => {
+          const valid: Identifiable<CollectionStoreData>[] = [];
+          const invalid: Identifiable<CollectionStoreData>[] = [];
+          for (const item of items) {
+            (validator(item) ? valid : invalid).push(item);
+          }
+          if (invalid.length > 0) {
+            errors.update(addError(new Error('invalid-data-found', { cause: invalid })));
+          }
+          return valid;
+        }),
+      ) :
+      rawData$;
+    return toSignal(items$, { initialValue: [] });
+  }
+
+  function addItem(item: CollectionStoreData) {
+    addDoc(ref, omitProperty(item, STORE_ID_FIELD)).catch(err => errors.update(addError(err)));
+  }
+  function setItem(id: string, item: CollectionStoreData) {
+    setDoc(doc(ref, id), omitProperty(item, STORE_ID_FIELD)).catch(err => errors.update(addError(err)));
+  }
+  function updateItem(id: string, changes: Partial<CollectionStoreData>) {
+    updateDoc(doc(ref, id), omitProperty(changes, STORE_ID_FIELD)).catch(err => errors.update(addError(err)));
+  }
+  function deleteItem(id: string) {
+    deleteDoc(doc(ref, id)).catch(err => errors.update(addError(err)));
+  }
+
   return {
     isLoading: isLoading.asReadonly(),
     errors: errors.asReadonly(),
-    getItems: () => toSignal(items$, { initialValue: [] }),
-    addItem: (item) => {
-      addDoc(ref, omitProperty(item, STORE_ID_FIELD)).catch(err => errors.update(addError(err)));
-    },
-    setItem: (id, item) => {
-      setDoc(doc(ref, id), omitProperty(item, STORE_ID_FIELD)).catch(err => errors.update(addError(err)));
-    },
-    updateItem: (id, changes) => {
-      updateDoc(doc(ref, id), omitProperty(changes, STORE_ID_FIELD)).catch(err => errors.update(addError(err)));
-    },
-    deleteItem: (id) => {
-      deleteDoc(doc(ref, id)).catch(err => errors.update(addError(err)));
-    },
+    getItems,
+    addItem,
+    setItem,
+    updateItem,
+    deleteItem
   };
 
 }
@@ -106,7 +133,7 @@ const createFirebaseDocument = (firestore: Firestore) => (key: StoreDocumentKey)
   const ref = doc(firestore, config.path());
   const isLoading = signal(true);
   const errors = signal<string[] | null>(null);
-  const item$ = fromDocumentSnapshot(ref).pipe(
+  const rawData$ = fromDocumentSnapshot(ref).pipe(
     tap({
       subscribe: () => isLoading.set(true),
       next: () => isLoading.set(false),
@@ -124,19 +151,47 @@ const createFirebaseDocument = (firestore: Firestore) => (key: StoreDocumentKey)
     }),
     shareReplayWithDelay(config)
   )
+
+  function getItem(): Signal<DocumentStoreData | null>
+  function getItem<U extends DocumentStoreData>(validator: StoreReadValidator<U>): Signal<U | null>
+  function getItem(validator?: StoreReadValidator<DocumentStoreData>) {
+    const item$ = rawData$.pipe(
+      map(data => {
+        if(data === null) {
+          return null
+        }
+        if(!validator) {
+          return data
+        }
+        if(validator(data)) {
+          return data
+        }
+        errors.update(addError(new Error('invalid-data-found', { cause: data })));
+        return null
+      })
+    )
+    return toSignal(item$, { initialValue: null });
+  }
+
+  function setItem(data: DocumentStoreData) {
+    setDoc(ref, data).catch(err => errors.update(addError(err)));
+  }
+
+  function updateItem(changes: Partial<DocumentStoreData>) {
+    updateDoc(ref, changes).catch(err => errors.update(addError(err)));
+  }
+
+  function deleteItem() {
+    deleteDoc(ref).catch(err => errors.update(addError(err)));
+  }
+
   return {
-    getItem: () => toSignal(item$, { initialValue: null }),
     isLoading: isLoading.asReadonly(),
     errors: errors.asReadonly(),
-    setDoc: (data) => {
-      setDoc(ref, data).catch(err => errors.update(addError(err)));
-    },
-    updateDoc: (changes) => {
-      updateDoc(ref, changes).catch(err => errors.update(addError(err)));
-    },
-    deleteDoc: () => {
-      deleteDoc(ref).catch(err => errors.update(addError(err)));
-    },
+    getItem,
+    setItem,
+    updateItem,
+    deleteItem
   };
 }
 

@@ -1,5 +1,5 @@
 // features/todos/todo.service.ts
-import { Injectable, computed, inject } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { StoreService } from '../../core/database/store/store.service';
 import { isTodo } from './todo.types';
 import type { Todo } from './todo.types';
@@ -14,11 +14,7 @@ export class TodoService {
   readonly isLoading = this.store.isLoading
   readonly errors = this.store.errors
   getTodos() {
-    // return computed(() => this.store.getItems()())
-    const data = this.store.getItems()
-    return computed(() => {
-      return data().filter(d => isTodo(d))
-    })
+    return this.store.getItems(isTodo) 
   }
   
   addItem(todo: Todo): void {
