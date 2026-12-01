@@ -33,19 +33,3 @@ export const FIREBASE_CONFIG: FirebaseConfig = {
   },
 } 
 
-
-
-// export const FIREBASE_CONFIG: FirebaseConfig = {
-//   collections: {
-//     'todos': { 
-//       path: () => 'todos' 
-//     },
-//   },
-//   documents: {
-//     'modes': { 
-//       path: () => 'global_modes/GLOBAL_MODE', 
-//       listenerGracePeriod: Infinity 
-//     },
-//   },
-// } 
-
