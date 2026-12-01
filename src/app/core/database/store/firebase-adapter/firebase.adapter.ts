@@ -9,7 +9,7 @@ import { omitProperty } from '@shared/utils/objects';
 import { STORE_ID_FIELD         } from '../store.types';
 import { createStoreError  } from '../store.errors';
 import { FIREBASE_CONFIG  } from './firebase.config';
-import { FIRESTORE } from './firebase.init';
+import { FIREBASE_STORE } from './firebase.init';
 import { toStoreError } from './firebase.errors';
 import type {StoreError} from '../store.errors';
 import type {Signal} from '@angular/core';
@@ -243,7 +243,7 @@ const createFirebaseDocument = (firestore: Firestore) => (key: StoreDocumentKey)
 
 @Injectable({providedIn: 'root'})
 export class FirebaseAdapter implements StoreAdapter {
-  private readonly firestore = inject(FIRESTORE);
+  private readonly firestore = inject(FIREBASE_STORE);
 
   collection = createFirebaseCollection(this.firestore)
   document = createFirebaseDocument(this.firestore)
