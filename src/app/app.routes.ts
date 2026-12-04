@@ -1,4 +1,5 @@
-import { TestingPage } from './features/testing/testing.page';
+
+import { TestingPage } from './pages/testing.page';
 import type { Routes } from '@angular/router';
 
 

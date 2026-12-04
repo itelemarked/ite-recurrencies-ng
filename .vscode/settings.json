@@ -6,5 +6,6 @@
   "outline.problems.badges": true,
   "prettier.semi": false,
   "js/ts.preferences.preferTypeOnlyAutoImports": true,
-  "editor.inlineSuggest.enabled": false
+  "editor.inlineSuggest.enabled": false,
+  "editor.inlayHints.enabled": "off"
 }
